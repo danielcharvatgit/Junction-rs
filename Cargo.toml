@@ -1,0 +1,54 @@
+[workspace]
+members = [".", "core", "android/rust"]
+
+[workspace.package]
+version = "1.13.1"
+edition = "2021"
+# egui 0.38 needs Rust 1.95
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+authors = ["Sonny Piers <sonny@fastmail.net>"]
+
+[package]
+name = "junction-rs"
+description = "Junction Rust lets you choose the application to open files and links"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage = "https://junction.sonny.re"
+repository = "https://github.com/sonnyp/Junction"
+readme = "README.md"
+
+[[bin]]
+name = "junction-rs"
+path = "src/main.rs"
+
+[dependencies]
+junction-core = { path = "core" }
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
+# Emoji fonts provide the ☰ ✕ ⚠ 📁 glyphs used in the UI.
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
+egui_extras = { version = "0.38", features = ["file", "svg", "image"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+mime_guess = "2"
+dirs = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+open = "5"
+
+[dev-dependencies]
+# Headless UI tests (keyboard navigation, dialogs).
+egui_kittest = "0.38"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

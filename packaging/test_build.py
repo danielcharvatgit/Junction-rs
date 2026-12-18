@@ -1,0 +1,130 @@
+"""Tests for build.py: python3 -m unittest discover -s packaging -p 'test_*.py'"""
+
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("build", ROOT / "build.py")
+build = importlib.util.module_from_spec(spec)
+sys.modules["build"] = build
+spec.loader.exec_module(build)
+
+
+class CargoLimits(unittest.TestCase):
+    def test_jobs_follow_memory(self):
+        self.assertEqual(build.cargo_limits(3.2, 4)["CARGO_BUILD_JOBS"], "2")
+        self.assertEqual(build.cargo_limits(1.0, 4)["CARGO_BUILD_JOBS"], "1")
+        self.assertEqual(build.cargo_limits(64.0, 4)["CARGO_BUILD_JOBS"], "4")
+        self.assertEqual(build.cargo_limits(7.4, 12)["CARGO_BUILD_JOBS"], "4")
+
+    def test_low_memory_uses_thin_lto(self):
+        low = build.cargo_limits(5.9, 4)
+        self.assertEqual(low["CARGO_PROFILE_RELEASE_LTO"], "thin")
+        self.assertEqual(low["CARGO_PROFILE_RELEASE_CODEGEN_UNITS"], "16")
+        high = build.cargo_limits(6.0, 4)
+        self.assertNotIn("CARGO_PROFILE_RELEASE_LTO", high)
+        self.assertNotIn("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", high)
+
+    def test_explicit_jobs_and_unknown_memory(self):
+        self.assertEqual(build.cargo_limits(None, 4), {})
+        self.assertEqual(build.cargo_limits(None, 4, jobs=3), {"CARGO_BUILD_JOBS": "3"})
+        self.assertEqual(build.cargo_limits(2.0, 4, jobs=9)["CARGO_BUILD_JOBS"], "4")
+
+
+class FlatpakManifest(unittest.TestCase):
+    def test_generated_manifest(self):
+        template = (ROOT / "packaging/flatpak/re.sonny.Junction.yml").read_text(encoding="utf-8")
+        text = build.flatpak_manifest(
+            template, Path("/src/Junction rs"), {"CARGO_BUILD_JOBS": "2", "CARGO_PROFILE_RELEASE_LTO": "thin"}
+        )
+        self.assertIn('        path: "/src/Junction rs"\n', text)
+        self.assertNotIn("path: ../..", text)
+        self.assertIn('  env:\n    CARGO_BUILD_JOBS: "2"\n    CARGO_PROFILE_RELEASE_LTO: "thin"\n', text)
+        # The rest of the environment is kept.
+        self.assertIn("    CARGO_HOME: /run/build/junction/cargo\n", text)
+
+    def test_missing_markers(self):
+        with self.assertRaises(build.BuildError):
+            build.flatpak_manifest("modules: []\n", Path("/x"), {})
+
+
+class VeryLowMemory(unittest.TestCase):
+    def test_lto_off_on_very_low_memory(self):
+        # The user's build host: 4 cores, about 1 GiB available, no swap.
+        tiny = build.cargo_limits(1.0, 4)
+        self.assertEqual(tiny["CARGO_BUILD_JOBS"], "1")
+        self.assertEqual(tiny["CARGO_PROFILE_RELEASE_LTO"], "false")
+        self.assertEqual(tiny["CARGO_PROFILE_RELEASE_CODEGEN_UNITS"], "16")
+        self.assertEqual(build.cargo_limits(4.0, 4)["CARGO_PROFILE_RELEASE_LTO"], "thin")
+        self.assertNotIn("CARGO_PROFILE_RELEASE_LTO", build.cargo_limits(8.0, 4))
+
+
+class Names(unittest.TestCase):
+    def test_version_and_names(self):
+        self.assertEqual(build.version(), "1.13.1")
+        self.assertEqual(build.NAME, "Junction Rust")
+        self.assertEqual(build.PKG, "junction-rs")
+
+    def test_rendered_installer(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "junction-rs.iss"
+            build.render(
+                ROOT / "packaging/windows/junction.iss.in",
+                dest,
+                {"VERSION": build.version(), "EXE": "x.exe", "LICENSE": "COPYING", "OUTDIR": "out",
+                 "OUTNAME": "setup", "ICON_LINE": ""},
+            )
+            text = dest.read_text(encoding="utf-8")
+        self.assertIn('#define AppName "Junction Rust"\n', text)
+        self.assertIn('#define AppVersion "1.13.1"\n', text)
+        self.assertIn('#define AppExe "junction-rs.exe"\n', text)
+        self.assertNotIn("@", text.replace("@VERSION@", ""))
+
+    def test_packaging_templates(self):
+        pkgbuild = (ROOT / "packaging/arch/PKGBUILD.in").read_text(encoding="utf-8")
+        self.assertIn("pkgname=junction-rs\n", pkgbuild)
+        self.assertIn('"$pkgdir/usr/bin/junction-rs"', pkgbuild)
+        flatpak = (ROOT / "packaging/flatpak/re.sonny.Junction.yml").read_text(encoding="utf-8")
+        self.assertIn("command: junction-rs\n", flatpak)
+        self.assertIn("target/release/junction-rs /app/bin/junction-rs", flatpak)
+        plist = (ROOT / "packaging/macos/Info.plist.in").read_text(encoding="utf-8")
+        self.assertIn("<key>CFBundleName</key><string>Junction Rust</string>", plist)
+        self.assertIn("<key>CFBundleExecutable</key><string>junction-rs</string>", plist)
+        desktop = (ROOT / "data/re.sonny.Junction.desktop").read_text(encoding="utf-8")
+        self.assertIn("\nName=Junction Rust\n", desktop)
+        self.assertIn("\nExec=junction-rs %U\n", desktop)
+
+
+class Android(unittest.TestCase):
+    def test_staged_sources(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = build.stage_android_sources(Path(tmp) / "src")
+            for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "core/src/lib.rs", "android/rust/src/lib.rs",
+                         "android/docker/build-apk.sh", "android/app/build.gradle.kts",
+                         "android/app/src/main/AndroidManifest.xml", "data/icons/re.sonny.Junction.svg"):
+                self.assertTrue((dest / name).is_file(), name)
+            self.assertFalse((dest / "android" / "rust" / "target").exists())
+            self.assertFalse((dest / "target").exists())
+            # Staging again replaces the old copy.
+            (dest / "stale").write_text("x")
+            build.stage_android_sources(dest)
+            self.assertFalse((dest / "stale").exists())
+
+    def test_gradle_version(self):
+        gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('applicationId = "re.sonny.Junction"', gradle)
+        self.assertIn('namespace = "re.sonny.junction"', gradle)
+        self.assertIn("versionCode = numeric[0] * 10000 + numeric[1] * 100 + numeric[2]", gradle)
+        script = (ROOT / "android/docker/build-apk.sh").read_text(encoding="utf-8")
+        self.assertIn('/out/junction-rs-$VERSION.apk', script)
+        self.assertIn("CoreTest", script)
+
+
+if __name__ == "__main__":
+    unittest.main()

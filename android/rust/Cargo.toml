@@ -1,0 +1,19 @@
+[package]
+name = "junction-android"
+description = "JNI library with the Rust core of the Junction Rust Android app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+# libjunction_android.so, loaded by re.sonny.junction.Core
+name = "junction_android"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+junction-core = { path = "../../core" }
+jni = { version = "0.21", default-features = false }

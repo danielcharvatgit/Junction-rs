@@ -1,0 +1,47 @@
+# Flatpak manifest for the Rust/egui build. Used by build.py (`./build.py flatpak`).
+# Cargo fetches crates over the network during the build, which is fine for
+# local builds; Flathub needs vendored sources (flatpak-cargo-generator).
+id: re.sonny.Junction
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: junction-rs
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # flatpak-spawn --host: launch the chosen application on the host
+  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=host:ro
+  - --filesystem=xdg-data/applications:ro
+  - --filesystem=xdg-data/flatpak:ro
+  - --filesystem=/var/lib/flatpak:ro
+  - --filesystem=/var/lib/snapd:ro
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args:
+    - --share=network
+  env:
+    CARGO_HOME: /run/build/junction/cargo
+    CARGO_NET_OFFLINE: 'false'
+modules:
+  - name: junction
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked
+      - install -Dm755 target/release/junction-rs /app/bin/junction-rs
+      - install -Dm644 data/re.sonny.Junction.desktop /app/share/applications/re.sonny.Junction.desktop
+      - install -Dm644 data/re.sonny.Junction.metainfo.xml /app/share/metainfo/re.sonny.Junction.metainfo.xml
+      - install -Dm644 data/icons/re.sonny.Junction.svg /app/share/icons/hicolor/scalable/apps/re.sonny.Junction.svg
+      - install -Dm644 data/icons/re.sonny.Junction-symbolic.svg /app/share/icons/hicolor/symbolic/apps/re.sonny.Junction-symbolic.svg
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - dist
+          - .flatpak-builder
+          - node_modules

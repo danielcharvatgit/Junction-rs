@@ -1,12 +1,19 @@
 <img style="vertical-align: middle;" src="data/icons/re.sonny.Junction.svg" width="120" height="120" align="left">
 
-# Junction
+# Junction Rust
 
-Junction lets you choose the application to open files and links.
+Junction Rust (`junction-rs`, version 1.13.1) lets you choose the application to open files and links.
 
 ![screenshot](data/screenshot.png)
 
 <a href='https://flathub.org/apps/re.sonny.Junction'><img width='240' height='80' alt='Download on Flathub' src='https://flathub.org/api/badge?svg&locale=en'/></a>
+
+> **Junction Rust** is a port of Junction to Rust with an [egui](https://github.com/emilk/egui) user interface.
+> It is a single native binary (`junction-rs`) without GTK, GJS or D-Bus activation, it detects browser profiles
+> and installed web apps, and it can be built for Linux (deb, Arch, Flatpak, AppImage), Windows, macOS and
+> [Android](#android) with [`build.py`](#building). The application ID stays `re.sonny.Junction`, so settings and
+> the default-browser registration of earlier builds keep working. The original GJS sources (`src/*.js`, `*.blp`, meson) are kept for reference
+> until the port reaches feature parity.
 
 ## Usage
 
@@ -17,6 +24,13 @@ Set Junction as the default application for a resource and let it do the rest. J
   <code>
   xdg-settings set default-web-browser re.sonny.Junction.desktop
   </code>
+
+Or use the **Set Junction Rust as default for Web** button of the welcome window. Junction Rust checks whether it handles
+`http` and `https` links (`xdg-mime query default x-scheme-handler/https`; on Windows the *Default apps* choice):
+when it does, the welcome window shows *Junction Rust is default for opening links* instead of the button, and
+starting Junction Rust without a link opens the browser chooser right away with an empty location: type or paste a
+link and pick a browser, or pick a browser to start it without a link.
+
 </details>
 
 <details>
@@ -71,7 +85,17 @@ If Junction is installed - you can test this in the terminal with `xdg-open "x-j
 <details>
   <summary>Keyboard navigation</summary>
 
-Use the menu or `<Ctrl>?` to learn about Keyboard usage. You can navigate the UI with the arrow keys too.
+Use the menu or `<Ctrl>?` to learn about Keyboard usage. In the chooser window:
+
+- <kbd>←</kbd> <kbd>→</kbd> move the focus between the applications, or between the window elements
+  (menu, location, close button), wrapping around. In the location, they move the text cursor and leave it at its start/end.
+- <kbd>↑</kbd> <kbd>↓</kbd> move the focus from the applications to the window elements and back
+  (and between rows when there are several).
+- <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> go through all the elements, forwards / backwards.
+- <kbd>Enter</kbd> or <kbd>Space</kbd> opens the focused application or presses the focused button.
+
+Preferences, About Junction Rust and Keyboard Shortcuts open in their own windows: close them with <kbd>Esc</kbd>
+(also from the chooser window), <kbd>Ctrl</kbd>+<kbd>W</kbd> or the window's close button.
 
 </details>
 
@@ -131,7 +155,50 @@ javascript:window.location='x-junction://'+window.location
 </details>
 
 <details>
-  <summary>Multiple Firefox profiles</summary>
+  <summary>Browser profiles</summary>
+
+Junction detects the profiles of installed browsers and offers one option per profile:
+
+- **Firefox** and forks (LibreWolf, Floorp, Zen, Waterfox): the profiles of `about:profiles` (`profiles.ini`)
+  and the profiles created with Firefox's new profile manager (the toolbar profile menu, stored in
+  `Profile Groups/*.sqlite`). Native, Snap and Flatpak installations are supported.
+- **Chromium** family (Chrome, Chromium, Brave, Edge, Vivaldi): the profiles listed in `Local State`.
+
+A browser with a single profile is shown as usual. In **Preferences** (main menu) you can, per browser,
+ask which profile to use, show the browser only (it picks the profile itself) or hide it, and hide single profiles.
+
+</details>
+
+<details>
+  <summary>Always open web links in a browser or profile</summary>
+
+In **Preferences → Web links**, choose a browser or a browser profile instead of *Ask every time*:
+`http` and `https` links then open there directly, without showing Junction.
+Links opened through `x-junction://…` always ask, so you can still choose when you need to.
+
+</details>
+
+<details>
+  <summary>Installed web apps (PWAs)</summary>
+
+Enable **Preferences → Offer installed web apps** to get installed web apps as options for web links:
+Chromium web apps (`--app-id=` desktop files) and [Firefox PWAs](https://pwasforfirefox.filips.si/)
+(offered only for links inside the web app's scope).
+
+</details>
+
+<details>
+  <summary>Settings and debugging</summary>
+
+Settings are stored in `~/.config/re.sonny.Junction/settings.json`.
+
+`junction --list URI…` prints what Junction would offer for each URI (applications, profiles, command lines, icons)
+without opening a window. Set `JUNCTION_DEBUG=1` for debug messages.
+
+</details>
+
+<details>
+  <summary>Browser profiles with custom desktop files</summary>
 
 See [Profile Manager - Create, remove or switch Firefox profiles](https://support.mozilla.org/en-US/kb/profile-manager-create-remove-switch-firefox-profiles)
 
@@ -175,7 +242,8 @@ Exec=env MOZ_USE_XINPUT2=1 firefox %u
 <details>
   <summary>I can't distinguish between options with the same icon</summary>
 
-Within Junction, you can toggle `Show names` in the menu or hover the application with the mouse to display a tooltip.
+Junction shows the name of each application, browser, browser profile and web app under its icon. You can toggle
+`Show App Names` in the menu (or in Preferences), and hover the application with the mouse to display a tooltip.
 
 Otherwise, you can edit the desktop files to use distinctive icons, here are a some tools
 
@@ -235,37 +303,108 @@ Thank you for your help!
 
 ## Development
 
+Junction Rust needs [Rust](https://rustup.rs) 1.95 or newer. No GTK or other system development packages are needed.
+
 ```sh
-git clone --recursive https://github.com/sonnyp/Junction.git
+git clone https://github.com/sonnyp/Junction.git
 cd Junction
-npm install
-make dev
+cargo run -- https://example.com   # the chooser for a link
+cargo run                          # the welcome window
+cargo run -- --list ~/Documents    # print the options, no window
+cargo test --workspace
+cargo clippy --workspace --all-targets
 ```
 
-Make changes and press `<Primary><Shift>Q` on the Junction window to restart it.
+`junction-rs --version` prints `Junction Rust 1.13.1`; the version is set once, in `[workspace.package]` of
+`Cargo.toml`, and used by the program, `--help`, the packages, the Windows installer and the Android app.
 
-Use `<Primary><Shift>I` to open the inspector.
+Code layout (a Cargo workspace):
 
-<!-- To setup development version as default application first install the desktop file with
+- `core/` (`junction-core`): platform independent logic shared by the desktop and Android apps: name and
+  version, URI helpers, finding the link in typed or shared text, ordering the offered applications
+- `android/`: the [Android app](#android) (`app/`: Java, native Android widgets; `rust/`: the JNI library;
+  `test/`: a JVM test of the JNI library and the keyboard navigation)
+- `src/resource.rs`: what is being opened (`x-junction://` unwrapping, URI/path parsing, content type)
+- `src/platform/`: finding and launching applications
+  - `desktop_entry.rs`: desktop files and `Exec` command lines
+  - `linux/`: XDG directories, `mimeapps.list`, icons, Flatpak sandbox support, browser profiles and web apps
+  - `fallback.rs`: Windows and macOS (installed browsers, system default application)
+- `src/ui/`: the egui interface (chooser, welcome screen, preferences, about, shortcuts)
+- `src/settings.rs`: settings stored as JSON
+
+## Building
+
+`build.py` detects the operating system and the available tools and builds the packages it can
+(Python 3.9+, standard library only):
 
 ```sh
-cd Junction
-make dev
-``` -->
-
-To pass the tests you have to install a few dependencies
-
-```sh
-# Install development dependencies
-sudo dnf install --assumeyes npm flatpak make desktop-file-utils gjs gtk4-devel libadwaita-devel
-cd Junction
-npm install
-flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install --user --assumeyes --noninteractive flathub org.freedesktop.appstream-glib
-
-# Run tests
-make test
+./build.py                  # list targets and whether they can be built on this machine
+./build.py all              # build everything that can be built here
+./build.py deb appimage     # build selected targets
+./build.py all --keep-going # don't stop at the first failure
 ```
+
+| Target      | Output                     | Needs                                                              |
+| ----------- | -------------------------- | ------------------------------------------------------------------ |
+| `binary`    | executable for this OS     | cargo                                                              |
+| `deb`       | `.deb`                     | Linux, `dpkg-deb`                                                  |
+| `arch`      | `.pkg.tar.zst`             | `makepkg`, or Docker with `--docker`                               |
+| `flatpak`   | `.flatpak` bundle          | `flatpak-builder` or `org.flatpak.Builder`, freedesktop 26.08 SDK + rust-stable extension |
+| `appimage`  | `.AppImage`                | `appimagetool` (`--download-tools` downloads it)                   |
+| `exe`       | Windows `.exe`             | Windows, or Linux with `rustup target add x86_64-pc-windows-gnu` and mingw-w64 |
+| `installer` | Windows setup `.exe`       | the above and Inno Setup (`ISCC.exe`, on Linux under Wine)         |
+| `macos-app` | `Junction Rust.app`        | macOS                                                              |
+| `dmg`       | `.dmg`                     | macOS (`hdiutil`)                                                  |
+| `pkg`       | `.pkg` installer           | macOS (`pkgbuild`)                                                 |
+| `apk`       | Android `.apk`             | Docker (the image brings the JDK, Android SDK + NDK, Gradle and Rust) |
+| `android-test` | (runs a test)           | a JDK 17+: runs the Android app's Rust core through JNI in this machine's JVM |
+
+Packages are written to `dist/` as `junction-rs-<version>…` (`--out` to change). Other options: `--debug`, `--target-dir`, `--download-tools`, `--docker`, `--jobs`.
+
+A release build with link-time optimization needs about 1.1 GiB of memory per compiler job. `build.py` therefore
+limits the parallel cargo jobs to the available memory (about 1.5 GiB per job, `--jobs N` or `CARGO_BUILD_JOBS`
+to override) and, with less than 6 GiB available, uses thin LTO with 16 codegen units; with less than 2.5 GiB
+available it builds with a single job and without LTO. A single-job build peaks at about 0.85 GiB (measured), so
+it fits on a machine with about 1 GiB available and no free swap. This also applies inside
+the Flatpak build, which `build.py` runs with a generated copy of `packaging/flatpak/re.sonny.Junction.yml`: on a
+small machine the Flatpak build was otherwise killed by the kernel's out-of-memory killer
+(`Error: module junction: Child process exited with code 137`). Tests of `build.py`:
+`python3 -m unittest discover -s packaging -p 'test_*.py'`.
+The packaging templates live in `packaging/`.
+
+The Windows installer registers Junction Rust as a web browser (choose it in *Settings → Apps → Default apps*) and as handler of `x-junction://` links.
+On Windows and macOS, Junction currently offers the installed browsers for web links and the system default application for other files.
+
+## Android
+
+`android/` holds Junction Rust for Android. The user interface uses Android's own widgets (Java, no Kotlin or
+AndroidX); what it shows comes from the Rust core (`android/rust`, `libjunction_android.so`, built
+on `junction-core`) through JNI.
+
+- Opening a `http`/`https` link (or an `x-junction://` link) with Junction Rust, or sharing text that contains a
+  link, opens the browser-select window: the link in an editable field, **Copy** and **✕** (close), and the apps
+  that can open the link, recently used first. Tap an app (or focus it and press <kbd>Enter</kbd>) to open the
+  link in it.
+- With a keyboard: <kbd>←</kbd> / <kbd>→</kbd> cycle through the apps or through the window elements,
+  <kbd>↑</kbd> / <kbd>↓</kbd> move between the apps and the window elements, <kbd>Tab</kbd> /
+  <kbd>Shift</kbd>+<kbd>Tab</kbd> go through everything, <kbd>Esc</kbd> closes the window.
+- The launcher icon opens a welcome screen: *Junction Rust is default for opening links* when it is the default
+  browser (it then opens the browser-select window right away, with an empty location), otherwise a button that
+  asks Android to make it the default browser.
+
+Build it with `./build.py apk` (Android 7.0, API 24, or newer; arm64-v8a, armeabi-v7a and x86_64), which writes
+`dist/junction-rs-<version>.apk`. As in Luminance-rs, the APK is built with Gradle in a Docker container:
+`android/docker/Dockerfile` (JDK 21, Android SDK 35 + NDK 27, Gradle 8.11, Rust with the Android targets; building
+the image accepts the Android SDK licenses) runs `android/docker/build-apk.sh`, which tests the Rust core, runs the
+JNI test in the container's JVM, builds `libjunction_android.so` for each ABI (16 KiB page aligned) and then
+`gradle assembleRelease`. `build.py` copies the needed sources to `~/.cache/junction-build/android/` first, so it
+also works from a network mount that Docker can't see. Caches (cargo, Gradle, the debug signing key) live in the
+Docker volume `junction-rs-target-junction-rs-build-android`, so new builds install over old ones.
+
+The APK is signed with that debug key; for a release key set `JUNCTION_KEYSTORE` (a file path),
+`JUNCTION_KEYSTORE_PASSWORD`, `JUNCTION_KEY_ALIAS` and `JUNCTION_KEY_PASSWORD`. To open the project in Android
+Studio, build the native libraries first (see `build-apk.sh`) into `android/app/src/main/jniLibs/<abi>/`.
+`./build.py android-test` runs the JNI test with a JDK on this machine, without Docker.
 
 ## Maintainer
 
@@ -311,82 +450,11 @@ See https://github.com/sonnyp/Commit/pull/14#issuecomment-894070878
 - update metainfo and screenshot
 - `meson compile re.sonny.Junction-pot -C build`
 - `meson compile re.sonny.Junction-update-po -C build`
-- Update version in `meson.build`
+- Update version in `[workspace.package]` of `Cargo.toml` (and `meson.build` while the GJS sources exist), and the release notes in `data/re.sonny.Junction.metainfo.xml`
 - git tag
 - flathub
 
 </details>
-
-<!--
-
-## Building
-
-<details>
-  <summary>host</summary>
-
-```sh
-cd Junction
-meson --prefix $PWD/install build
-ninja -C build install
-```
-
-</details>
-
-<details>
-  <summary>Flatpak</summary>
-
-Use [GNOME Builder](https://wiki.gnome.org/Apps/Builder) or
-
-```sh
-cd Junction
-flatpak-builder --user --force-clean --repo=repo --install-deps-from=flathub flatpak re.sonny.Junction.json
-flatpak --user remote-add --no-gpg-verify --if-not-exists Junction repo
-flatpak --user install --reinstall --assumeyes Junction re.sonny.Junction
-```
-
-</details>
-
-## Install
-
-<details>
-<summary>
-user
-</summary>
-
-`~/.local/bin` must be in `$PATH`
-
-```sh
-cd Junction
-meson --prefix ~/.local build
-ninja -C build install
-```
-
-</details>
-
-<details>
-<summary>
-system
-</summary>
-
-```sh
-cd Junction
-meson build
-ninja -C build install
-```
-
-</details>
-
-<details>
-<summary>uninstall</summary>
-
-```sh
-cd Junction
-ninja -C build uninstall
-```
-
-</details>
-
--->
 
 ## Copyright
 
@@ -394,4 +462,6 @@ ninja -C build uninstall
 
 ## License
 
-GPLv3. Please see [COPYING](COPYING) file.
+Junction Rust is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
+later version (`GPL-3.0-or-later`). Please see the [COPYING](COPYING) file.
