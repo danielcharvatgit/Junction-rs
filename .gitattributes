@@ -1,8 +1,4 @@
-package-lock.json -diff
-data/icons/re.sonny.Junction-symbolic.svg -diff
-data/icons/re.sonny.Junction.Devel.svg -diff
-data/icons/re.sonny.Junction.svg -diff
-po/*.po -diff
-
-# po/re.sonny.Junction.pot -diff
-# po/*.po -diff
+legacy/package-lock.json -diff
+data/icons/cz.junction_rs.Junction_Rs-symbolic.svg -diff
+data/icons/cz.junction_rs.Junction_Rs.Devel.svg -diff
+data/icons/cz.junction_rs.Junction_Rs.svg -diff

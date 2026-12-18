@@ -1,0 +1,6 @@
+npx lint-staged
+
+# xgettext -f po/POTFILES -o po/cz.junction_rs.Junction_Rs.pot --no-wrap -cTRANSLATORS --from-code=UTF-8
+# sed -i "s/same license as the PACKAGE package./same license as the cz.junction_rs.Junction_Rs package." po/cz.junction_rs.Junction_Rs.pot
+# sed -i "s/Project-Id-Version: PACKAGE VERSION/Project-Id-Version: cz.junction_rs.Junction_Rs/" po/cz.junction_rs.Junction_Rs.pot
+# git add po/cz.junction_rs.Junction_Rs.pot

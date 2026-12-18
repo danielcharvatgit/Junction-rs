@@ -1,3 +1,3 @@
 [submodule "troll"]
-	path = troll
+	path = legacy/troll
 	url = https://github.com/sonnyp/troll.git

@@ -2,7 +2,7 @@
 .flatpak-builder
 build
 builddir
-/flatpak
+/legacy/flatpak
 node_modules/
 repo
 install
@@ -13,3 +13,13 @@ Junction.flatpak
 *.gresource
 .fenv
 .foundry
+plan.txt
+
+# Rust (Cargo.lock is committed: Junction is an application)
+/target
+# build.py output
+/dist
+*.AppImage
+__pycache__/
+/.mnm/
+plan.md

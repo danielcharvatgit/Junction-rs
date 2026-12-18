@@ -1,0 +1,24 @@
+project(
+  'Junction',
+  version: '1.13',
+  meson_version: '>= 0.59.0',
+  license: 'GPL-3.0-only',
+)
+
+gnome = import('gnome')
+i18n = import('i18n')
+
+app_id = 'cz.junction_rs.Junction_Rs'
+prefix = get_option('prefix')
+bindir = join_paths(prefix, 'bin')
+datadir = join_paths(prefix, get_option('datadir'))
+pkgdatadir = join_paths(datadir, app_id)
+
+subdir('data')
+subdir('src')
+
+gnome.post_install(
+  glib_compile_schemas: true,
+  gtk_update_icon_cache: true,
+  update_desktop_database: true,
+)

@@ -1,0 +1,15 @@
+[Desktop Entry]
+# TRANSLATORS: Do NOT translate
+Name=Junction Rust
+Comment=Application chooser
+Exec=junction-rs %U
+MimeType=x-scheme-handler/x-junction;x-scheme-handler/https;x-scheme-handler/http;text/html;application/xhtml+xml;
+Terminal=false
+Type=Application
+Categories=Settings;System;Utility;
+Icon=cz.junction_rs.Junction_Rs
+# TRANSLATORS: Do NOT translate
+Keywords=Choosy;BrowserChooser;Braus;Browserosaurus;Finicky;Buffet;OpenIn;BrowserSelect;
+StartupNotify=true
+# Translators: Do NOT translate
+X-Purism-FormFactor=Workstation;Mobile;
