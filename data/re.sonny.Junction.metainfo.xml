@@ -2,18 +2,18 @@
 <component type="desktop">
   <id>re.sonny.Junction</id>
   <launchable type="desktop-id">re.sonny.Junction.desktop</launchable>
-  <name translatable="no">Junction</name>
+  <name translatable="no">Junction Rust</name>
   <developer id="re.sonny">
     <name translatable="no">Sonny Piers</name>
   </developer>
   <update_contact>junction@sonny.re</update_contact>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <summary>Application chooser</summary>
   <translation type="gettext">re.sonny.Junction</translation>
   <description translatable="no">
     <p>
-      Junction pops up automatically when you open a file or link in another app.
+      Junction Rust pops up automatically when you open a file or link in another app.
       Use the mouse or keyboard navigation to choose which app you want to open it with.
     </p>
     <p>Features:</p>
@@ -55,6 +55,15 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.13.1" date="2026-12-17">
+      <description translatable="no">
+        <ul>
+          <li>Renamed to Junction Rust (junction-rs)</li>
+          <li>Android app with the Rust core</li>
+          <li>Builds within the memory of small machines</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13" date="2026-09-25">
       <description translatable="no">
         <ul>

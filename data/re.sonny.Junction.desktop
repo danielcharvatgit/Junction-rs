@@ -1,16 +1,15 @@
 [Desktop Entry]
 # TRANSLATORS: Do NOT translate
-Name=Junction
+Name=Junction Rust
 Comment=Application chooser
-Exec=junction %U
-MimeType=x-scheme-handler/x-junction;x-scheme-handler/https;x-scheme-handler/http
+Exec=junction-rs %U
+MimeType=x-scheme-handler/x-junction;x-scheme-handler/https;x-scheme-handler/http;text/html;application/xhtml+xml;
 Terminal=false
 Type=Application
-Categories=Settings;System;Utility;GNOME;GTK;
+Categories=Settings;System;Utility;
 Icon=re.sonny.Junction
 # TRANSLATORS: Do NOT translate
 Keywords=Choosy;BrowserChooser;Braus;Browserosaurus;Finicky;Buffet;OpenIn;BrowserSelect;
-DBusActivatable=true
 StartupNotify=true
 # Translators: Do NOT translate
 X-Purism-FormFactor=Workstation;Mobile;

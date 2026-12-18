@@ -1,0 +1,7 @@
+# Android Studio / Gradle build output
+.gradle/
+/app/build/
+/build/
+/app/src/main/jniLibs/
+/rust/target/
+local.properties
